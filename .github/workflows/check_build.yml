@@ -19,15 +19,37 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          target: x86_64-unknown-linux-musl, x86_64-unknown-none
 
       - name: Cargo cache
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            uinit-ctl
+            init
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - name: Check formatting (uinit)
+        run: cargo fmt -- --check
 
-      - name: Run linter
+      - name: Run linter (uinit)
         run: cargo clippy --all-targets -- -D warnings
 
+      - name: Check formatting (uinit-ctl)
+        working-directory: uinit-ctl
+        run: cargo fmt -- --check
+
+      - name: Run linter (uinit-ctl)
+        working-directory: uinit-ctl
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Check formatting (init)
+        working-directory: init
+        run: cargo fmt -- --check
+
+      - name: Run linter (init)
+        working-directory: init
+        run: cargo clippy --bins -- -D warnings
+
       - name: Build project
-        run: cargo build --verbose
+        run: make
