@@ -9,7 +9,7 @@ rootfs:
 
 build_uinit: | rootfs
 	cargo build --release
-	cp target/x86_64-unknown-linux-gnu/release/uinit rootfs/usr/sbin/uinit
+	cp target/x86_64-unknown-linux-musl/release/uinit rootfs/usr/sbin/uinit
 
 build_init: | rootfs
 	cd init && \
@@ -19,7 +19,7 @@ build_init: | rootfs
 build_uinit_ctl: | rootfs
 	cd uinit-ctl && \
 		cargo build --release && \
-		cp target/x86_64-unknown-linux-gnu/release/uinit-ctl ../rootfs/usr/bin/uinit-ctl
+		cp target/x86_64-unknown-linux-musl/release/uinit-ctl ../rootfs/usr/bin/uinit-ctl
 
 clean:
 	cargo clean
