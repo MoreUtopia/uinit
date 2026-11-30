@@ -4,7 +4,7 @@ Uinit is a system init for Utopia Kernel, designed to be more functional than `f
 The goal is to be a lightweight (About 1MB all tools), simple, reliable, and easy way to configure and initialize Utopia Kernel.
 Note that some functionality cannot be added until it is supported by Utopia Kernel.
 
-Right now, Uinit supports only `x86_64`.
+Uinit supports all the same architectures as the Utopia Kernel.
 More details in `/docs/uinit.md`.
 
 ## Elements

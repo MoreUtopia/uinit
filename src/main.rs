@@ -6,7 +6,6 @@ use std::process::{Command, exit};
 
 mod cmd;
 mod config;
-mod hook;
 mod info;
 mod mount;
 
@@ -16,7 +15,6 @@ use crate::info::print_start;
 const PATH: &str = "/etc/uinit.d/uinit.toml";
 const DEFCONFIG: &str = include_str!("default.toml");
 const CMD_PATH: &str = "/tmp/init-rq";
-const HOOKS_DIR: &str = "/etc/uinit.d/hooks";
 
 fn main() {
     if !getpid().is_init() {
@@ -41,27 +39,6 @@ fn main() {
     mount::setup_mounts();
     let _ = std::fs::write(CMD_PATH, "");
 
-    let hook_mgr = match hook::HookManager::new() {
-        Ok(mut mgr) => {
-            if let Err(e) = mgr.load_from_dir(HOOKS_DIR) {
-                eprintln!("hooks load error: {e}");
-            }
-            Some(mgr)
-        }
-        Err(e) => {
-            eprintln!("hooks init error: {e}");
-            None
-        }
-    };
-
-    let trigger_hook = |event: hook::HookEvent| {
-        if let Some(mgr) = &hook_mgr {
-            mgr.trigger(event);
-        }
-    };
-
-    trigger_hook(hook::HookEvent::OnBoot);
-
     if let Some(hostname) = config.system.hostname.as_deref() {
         match sethostname(hostname.as_bytes()) {
             Ok(()) => println!("hostname set to {hostname}"),
@@ -77,7 +54,6 @@ fn main() {
     print_start();
 
     loop {
-        trigger_hook(hook::HookEvent::PreSpawn);
         println!(
             "running {} with args {}",
             config.init.executable.display(),
@@ -95,7 +71,6 @@ fn main() {
                         if let Some(exit_code) = status.code() {
                             eprintln!("exited: {exit_code}");
                         }
-                        trigger_hook(hook::HookEvent::OnExit);
                         break;
                     }
                     Ok(None) => {}
@@ -104,7 +79,7 @@ fn main() {
 
                 while waitpid(None, WaitOptions::NOHANG).ok().flatten().is_some() {}
 
-                cmd::check_file(CMD_PATH, &hook_mgr);
+                cmd::check_file(CMD_PATH);
 
                 std::thread::sleep(std::time::Duration::from_millis(100));
             },

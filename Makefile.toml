@@ -1,0 +1,68 @@
+[config]
+default_to_workspace = false
+
+[env]
+ARCH = "x86_64"
+TARGET_MUSL = "x86_64-unknown-linux-musl"
+TARGET_NONE = "x86_64-unknown-none"
+
+[env.x86_64]
+ARCH = "x86_64"
+TARGET_MUSL = "x86_64-unknown-linux-musl"
+TARGET_NONE = "x86_64-unknown-none"
+
+[env.riscv64]
+ARCH = "riscv64gc"
+TARGET_MUSL = "riscv64gc-unknown-linux-musl"
+TARGET_NONE = "riscv64gc-unknown-none-elf"
+
+[tasks.default]
+alias = "build"
+
+[tasks.all]
+alias = "build"
+
+[tasks.build]
+dependencies = ["build_uinit", "build_init", "build_uinitctl"]
+
+[tasks.build_x86_64]
+command = "cargo"
+args = ["make", "--profile", "x86_64", "build"]
+
+[tasks.build_riscv64]
+command = "cargo"
+args = ["make", "--profile", "riscv64", "build"]
+
+[tasks.rootfs]
+script = '''
+mkdir -p rootfs/usr/sbin rootfs/usr/bin rootfs/etc/uinit.d/
+'''
+
+[tasks.build_uinit]
+dependencies = ["rootfs"]
+script = '''
+cargo zigbuild --release --target ${TARGET_MUSL}
+cp target/${TARGET_MUSL}/release/uinit rootfs/usr/sbin/uinit
+'''
+
+[tasks.build_init]
+dependencies = ["rootfs"]
+cwd = "init"
+script = '''
+cargo build --release --target ${TARGET_NONE}
+cp target/${TARGET_NONE}/release/init ../rootfs/init
+'''
+
+[tasks.build_uinitctl]
+dependencies = ["rootfs"]
+cwd = "uinitctl"
+script = '''
+cargo zigbuild --release --target ${TARGET_MUSL}
+cp target/${TARGET_MUSL}/release/uinitctl ../rootfs/usr/bin/uinitctl
+'''
+
+[tasks.clean]
+script = '''
+cargo clean
+rm -rf rootfs
+'''

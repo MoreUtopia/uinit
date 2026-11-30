@@ -1,0 +1,69 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-check:
+    name: Build, Lint & Format
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: >
+            x86_64-unknown-linux-musl,
+            x86_64-unknown-none,
+            riscv64gc-unknown-linux-musl,
+            riscv64gc-unknown-none-elf
+
+      - name: Install Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: latest
+
+      - name: Install cargo-binstall
+        uses: cargo-bins/cargo-binstall@main
+
+      - name: Install cargo-make and cargo-zigbuild
+        run: cargo binstall --no-confirm cargo-make cargo-zigbuild
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            init
+            uinitctl
+
+      - name: Check formatting
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path init/Cargo.toml --all -- --check
+          cargo fmt --manifest-path uinitctl/Cargo.toml --all -- --check
+
+      - name: Run linter (x86_64)
+        run: |
+          cargo clippy --target=x86_64-unknown-linux-musl -- -D warnings
+          cargo clippy --manifest-path init/Cargo.toml --target=x86_64-unknown-none -- -D warnings
+          cargo clippy --manifest-path uinitctl/Cargo.toml --target=x86_64-unknown-linux-musl -- -D warnings
+
+      - name: Run linter (RISC-V)
+        run: |
+          cargo clippy --target=riscv64gc-unknown-linux-musl -- -D warnings
+          cargo clippy --manifest-path init/Cargo.toml --target=riscv64gc-unknown-none-elf -- -D warnings
+          cargo clippy --manifest-path uinitctl/Cargo.toml --target=riscv64gc-unknown-linux-musl -- -D warnings
+
+      - name: Build project (x86_64)
+        run: cargo make build_x86_64
+
+      - name: Build project (RISC-V)
+        run: cargo make build_riscv64
