@@ -1,5 +1,6 @@
 use rustix::mount::{MountFlags, mount};
 use std::path::PathBuf;
+use tracing::*;
 
 #[derive(Debug, Clone)]
 pub struct MountConfig {
@@ -48,8 +49,8 @@ pub fn setup_mounts() {
             cfg.flags,
             None,
         ) {
-            Ok(()) => println!("mounted {} on {}", cfg.fs_type, cfg.target.display()),
-            Err(e) => eprintln!(
+            Ok(()) => trace!("mounted {} on {}", cfg.fs_type, cfg.target.display()),
+            Err(e) => error!(
                 "failed to mount {} on {}: {e}",
                 cfg.fs_type,
                 cfg.target.display()

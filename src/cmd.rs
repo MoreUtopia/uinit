@@ -1,6 +1,7 @@
-use rustix::system::RebootCommand;
+use rustix::system::{self, RebootCommand};
 use std::fs::OpenOptions;
 use std::io::Write;
+use tracing::*;
 
 pub fn check_file(cmd: &str) {
     if let Ok(content) = std::fs::read_to_string(cmd) {
@@ -15,12 +16,12 @@ pub fn check_file(cmd: &str) {
 
         match trimmed {
             "reboot" => {
-                let _ = rustix::system::reboot(RebootCommand::Restart);
+                let _ = system::reboot(RebootCommand::Restart);
             }
             "poweroff" => {
-                let _ = rustix::system::reboot(RebootCommand::PowerOff);
+                let _ = system::reboot(RebootCommand::PowerOff);
             }
-            _ => eprintln!("unknown command: {trimmed}"),
+            _ => warn!("unknown command: {trimmed}"),
         }
     }
 }
