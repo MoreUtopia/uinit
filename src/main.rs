@@ -3,6 +3,8 @@ use rustix::{
     system::{sethostname, uname},
 };
 use std::process::{Command, exit};
+use tracing::*;
+use tracing_subscriber::fmt;
 
 mod cmd;
 mod config;
@@ -12,7 +14,7 @@ mod mount;
 use crate::config::UinitConfig;
 use crate::info::print_start;
 
-const PATH: &str = "/etc/uinit.d/uinit.toml";
+const PATH: &str = "/etc/uinit.toml";
 const DEFCONFIG: &str = include_str!("default.toml");
 const CMD_PATH: &str = "/tmp/init-rq";
 
@@ -22,16 +24,22 @@ fn main() {
         exit(1);
     }
 
+    fmt()
+        .with_max_level(Level::TRACE)
+        .with_ansi(true)
+        .without_time()
+        .init();
+
     let config: UinitConfig = match std::fs::read_to_string(PATH) {
         Ok(content) => match toml::from_str(&content) {
             Ok(config) => config,
             Err(error) => {
-                eprintln!("invalid config file {PATH}: {error}; using default configuration");
+                error!("invalid config file {PATH}: {error}; using default configuration");
                 toml::from_str(DEFCONFIG).expect("embedded default configuration is invalid")
             }
         },
         Err(error) => {
-            eprintln!("couldn't read config file {PATH}: {error}; using default configuration");
+            error!("couldn't read config file {PATH}: {error}; using default configuration");
             toml::from_str(DEFCONFIG).expect("embedded default configuration is invalid")
         }
     };
@@ -41,11 +49,11 @@ fn main() {
 
     if let Some(hostname) = config.system.hostname.as_deref() {
         match sethostname(hostname.as_bytes()) {
-            Ok(()) => println!("hostname set to {hostname}"),
-            Err(error) => println!("error when setting hostname: {error}"),
+            Ok(()) => trace!("hostname set to {hostname}"),
+            Err(error) => error!("error when setting hostname: {error}"),
         }
     } else {
-        println!(
+        trace!(
             "hostname set to kernel default: {}",
             uname().nodename().to_string_lossy()
         );
@@ -54,7 +62,7 @@ fn main() {
     print_start();
 
     loop {
-        println!(
+        info!(
             "running {} with args {}",
             config.init.executable.display(),
             config.init.args.join(" ")
@@ -69,12 +77,12 @@ fn main() {
                 match app.try_wait() {
                     Ok(Some(status)) => {
                         if let Some(exit_code) = status.code() {
-                            eprintln!("exited: {exit_code}");
+                            warn!("exited: {exit_code}");
                         }
                         break;
                     }
                     Ok(None) => {}
-                    Err(e) => eprintln!("error waiting for main process: {e}"),
+                    Err(e) => error!("error waiting for main process: {e}"),
                 }
 
                 while waitpid(None, WaitOptions::NOHANG).ok().flatten().is_some() {}
@@ -84,8 +92,8 @@ fn main() {
                 std::thread::sleep(std::time::Duration::from_millis(100));
             },
             Err(e) => {
-                eprintln!("init executable failed: {e}");
-                println!("starting again");
+                error!("init executable failed: {e}");
+                trace!("starting again");
                 std::thread::sleep(std::time::Duration::from_secs(1));
             }
         }
