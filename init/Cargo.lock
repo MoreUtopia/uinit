@@ -12,4 +12,4 @@ dependencies = [
 [[package]]
 name = "utopia_sys"
 version = "0.1.0"
-source = "git+https://github.com/MoreUtopia/utopia_sys.git#775754b56050d1909b58894ac8f49ebdfcc28f8c"
+source = "git+https://github.com/MoreUtopia/utopia_sys.git#69eaf5ff24020e26179f059f081143f552ddca07"

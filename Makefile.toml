@@ -16,6 +16,11 @@ ARCH = "riscv64gc"
 TARGET_MUSL = "riscv64gc-unknown-linux-musl"
 TARGET_NONE = "riscv64gc-unknown-none-elf"
 
+[env.aarch64]
+ARCH = "aarch64"
+TARGET_MUSL = "aarch64-unknown-linux-musl"
+TARGET_NONE = "aarch64-unknown-none"
+
 [tasks.default]
 alias = "build"
 
@@ -32,6 +37,11 @@ args = ["make", "--profile", "x86_64", "build"]
 [tasks.build_riscv64]
 command = "cargo"
 args = ["make", "--profile", "riscv64", "build"]
+
+[tasks.build_aarch64]
+command = "cargo"
+args = ["make", "--profile", "aarch64", "build"]
+
 
 [tasks.rootfs]
 script = '''
