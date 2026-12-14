@@ -32,6 +32,13 @@ pub fn setup_mounts() {
         flags: MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC,
     };
 
+    let var_log = MountConfig {
+        source: "ramfs".into(),
+        target: "/var/log".into(),
+        fs_type: "ramfs".into(),
+        flags: MountFlags::NOSUID | MountFlags::NODEV | MountFlags::NOEXEC,
+    };
+
     let ramfs = MountConfig {
         source: "ramfs".into(),
         target: "/tmp".into(),
@@ -39,7 +46,7 @@ pub fn setup_mounts() {
         flags: MountFlags::NOSUID | MountFlags::NODEV,
     };
 
-    let mounts = [dev, sys, proc, ramfs];
+    let mounts = [dev, sys, proc, var_log, ramfs];
 
     for cfg in mounts {
         match mount(
