@@ -4,7 +4,7 @@
 
 ## Configuration (`uinit.toml`)
 
-Located at `/etc/uinit.d/uinit.toml`:
+Located at `/etc/uinit.toml`:
 
 ```toml
 [init]

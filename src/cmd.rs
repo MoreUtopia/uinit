@@ -1,27 +1,47 @@
 use rustix::system::{self, RebootCommand};
-use std::fs::OpenOptions;
-use std::io::Write;
+use std::io::{ErrorKind, Read};
+use std::os::unix::net::UnixListener;
+use std::time::Duration;
 use tracing::*;
 
-pub fn check_file(cmd: &str) {
-    if let Ok(content) = std::fs::read_to_string(cmd) {
-        let trimmed = content.trim();
-        if trimmed.is_empty() {
-            return;
-        }
+pub fn check_socket(socket: &UnixListener) {
+    loop {
+        match socket.accept() {
+            Ok((mut stream, _addr)) => {
+                let _ = stream.set_read_timeout(Some(Duration::from_millis(100)));
 
-        if let Ok(mut f) = OpenOptions::new().write(true).open(cmd) {
-            let _ = f.write_all(" ".repeat(content.len()).as_bytes());
-        }
+                let mut buf = [0u8; 64];
+                match stream.read(&mut buf) {
+                    Ok(n) if n > 0 => {
+                        let cmd = String::from_utf8_lossy(&buf[..n]);
+                        let trimmed = cmd.trim();
 
-        match trimmed {
-            "reboot" => {
-                let _ = system::reboot(RebootCommand::Restart);
+                        match trimmed {
+                            "reboot" => {
+                                info!("received reboot command");
+                                let _ = system::reboot(RebootCommand::Restart);
+                            }
+                            "poweroff" => {
+                                info!("received poweroff command");
+                                let _ = system::reboot(RebootCommand::PowerOff);
+                            }
+                            "" => {}
+                            _ => {
+                                warn!("unknown command: {trimmed}");
+                            }
+                        }
+                    }
+                    Ok(_) => {}
+                    Err(e) => warn!("failed to read from client socket: {e}"),
+                }
             }
-            "poweroff" => {
-                let _ = system::reboot(RebootCommand::PowerOff);
+            Err(ref e) if e.kind() == ErrorKind::WouldBlock => {
+                break;
             }
-            _ => warn!("unknown command: {trimmed}"),
+            Err(e) => {
+                error!("socket accept error: {e}");
+                break;
+            }
         }
     }
 }

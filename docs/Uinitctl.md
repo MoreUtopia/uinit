@@ -1,6 +1,6 @@
-# Uinit-ctl
+# Uinitctl
 
-`uinit-ctl` is a lightweight CLI utility used to send runtime commands to `uinit` (PID 1).
+`uinitctl` is a lightweight CLI utility used to send runtime commands to `uinit` (PID 1).
 
 ## Usage
 
@@ -18,8 +18,8 @@ uinit-ctl [OPTIONS]
 
 ## IPC Mechanism (`/tmp/init-rq`)
 
-Because Utopia Kernel does not yet support any type of IPC, `uinit-ctl` communicates with PID 1 through a plain control file at `/tmp/init-rq`:
+Because Utopia Kernel now supports UNIX Sockets, `uinitctl` communicates with PID 1 through a socket at `/tmp/init.sock`:
 
-1. `uinit-ctl` opens `/tmp/init-rq` and writes the requested command string.
+1. `uinitctl` opens `/tmp/init-rq` and writes the requested command string.
 2. `uinit` polls `/tmp/init-rq` every `100ms` inside the supervisor loop.
 3. Upon reading a non-empty command, `uinit` overwrites the file with spaces and executes the corresponding action.
