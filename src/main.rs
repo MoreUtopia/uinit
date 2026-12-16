@@ -2,6 +2,8 @@ use rustix::{
     process::{WaitOptions, getpid, waitpid},
     system::{sethostname, uname},
 };
+use std::fs;
+use std::os::unix::net::UnixListener;
 use std::process::{Command, exit};
 use tracing::*;
 use tracing_subscriber::fmt;
@@ -16,7 +18,7 @@ use crate::info::print_start;
 
 const PATH: &str = "/etc/uinit.toml";
 const DEFCONFIG: &str = include_str!("default.toml");
-const CMD_PATH: &str = "/tmp/init-rq";
+const SOCK_PATH: &str = "/tmp/init.sock";
 
 fn main() {
     if !getpid().is_init() {
@@ -45,7 +47,11 @@ fn main() {
     };
 
     mount::setup_mounts();
-    let _ = std::fs::write(CMD_PATH, "");
+    let _ = fs::remove_file(SOCK_PATH);
+    let listener = UnixListener::bind(SOCK_PATH).expect("sockets are broken or something");
+    listener
+        .set_nonblocking(true)
+        .expect("failed to set non blocking mode on socket");
 
     if let Some(hostname) = config.system.hostname.as_deref() {
         match sethostname(hostname.as_bytes()) {
@@ -87,7 +93,7 @@ fn main() {
 
                 while waitpid(None, WaitOptions::NOHANG).ok().flatten().is_some() {}
 
-                cmd::check_file(CMD_PATH);
+                cmd::check_socket(&listener);
 
                 std::thread::sleep(std::time::Duration::from_millis(100));
             },

@@ -8,7 +8,7 @@
 
 ## Building
 
-To compile `uinit`, `init` and `uinit-ctl` run
+To compile `uinit`, `init` and `uinitctl` run
 ```bash
 cargo make build_$(arch)
 ```
@@ -24,7 +24,7 @@ After building, make sure your Utopia OS image includes the following layout:
 │   ├── sbin/
 │   │   └── uinit             # Main init binary
 │   └── bin/
-│       └── uinit-ctl         # Control utility
+│       └── uinitctl         # Control utility
 └── etc/
     └── uinit.toml            # Main configuration file (optional, falls back to built-in default)
 ```

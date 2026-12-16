@@ -23,7 +23,9 @@ jobs:
             x86_64-unknown-linux-musl,
             x86_64-unknown-none,
             riscv64gc-unknown-linux-musl,
-            riscv64gc-unknown-none-elf
+            riscv64gc-unknown-none-elf,
+            aarch64-unknown-linux-musl,
+            aarch64-unknown-none
 
       - name: Install Zig
         uses: mlugg/setup-zig@v2
@@ -56,14 +58,23 @@ jobs:
           cargo clippy --manifest-path init/Cargo.toml --target=x86_64-unknown-none -- -D warnings
           cargo clippy --manifest-path uinitctl/Cargo.toml --target=x86_64-unknown-linux-musl -- -D warnings
 
-      - name: Run linter (RISC-V)
+      - name: Run linter (RISC-V64)
         run: |
           cargo clippy --target=riscv64gc-unknown-linux-musl -- -D warnings
           cargo clippy --manifest-path init/Cargo.toml --target=riscv64gc-unknown-none-elf -- -D warnings
           cargo clippy --manifest-path uinitctl/Cargo.toml --target=riscv64gc-unknown-linux-musl -- -D warnings
 
+      - name: Run linter (aarch64)
+        run: |
+          cargo clippy --target=aarch64-unknown-linux-musl -- -D warnings
+          cargo clippy --manifest-path init/Cargo.toml --target=aarch64-unknown-none -- -D warnings
+          cargo clippy --manifest-path uinitctl/Cargo.toml --target=aarch64-unknown-linux-musl -- -D warnings
+
       - name: Build project (x86_64)
         run: cargo make build_x86_64
 
-      - name: Build project (RISC-V)
+      - name: Build project (RISC-V64)
         run: cargo make build_riscv64
+
+      - name: Build project (aarch64)
+        run: cargo make build_aarch64
