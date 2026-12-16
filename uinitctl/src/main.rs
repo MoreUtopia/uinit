@@ -5,7 +5,7 @@ use std::os::unix::net::UnixStream;
 use std::process;
 use std::time::Duration;
 
-const SOCK_PATH: &str = "/run/init.sock";
+const SOCK_PATH: &str = "/tmp/init.sock";
 
 fn print_help() {
     println!("Usage: uinitctl <COMMAND> [ARGS]");
