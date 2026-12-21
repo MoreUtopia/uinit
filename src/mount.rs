@@ -1,4 +1,4 @@
-use rustix::mount::{MountFlags, mount};
+use rustix::mount::{self, MountFlags};
 use std::path::PathBuf;
 use tracing::*;
 
@@ -49,7 +49,7 @@ pub fn setup_mounts() {
     let mounts = [dev, sys, proc, var_log, ramfs];
 
     for cfg in mounts {
-        match mount(
+        match mount::mount(
             cfg.source.as_str(),
             cfg.target.as_path(),
             cfg.fs_type.as_str(),

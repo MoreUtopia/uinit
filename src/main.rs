@@ -1,15 +1,16 @@
 use rustix::{
-    process::{WaitOptions, getpid, waitpid},
-    system::{sethostname, uname},
+    process::{self as os_process, WaitOptions},
+    system,
 };
 use std::fs;
 use std::os::unix::net::UnixListener;
-use std::process::{Command, exit};
+use std::process::{self, Command};
 use tracing::*;
 use tracing_subscriber::fmt;
 
 mod cmd;
 mod config;
+mod handler;
 mod info;
 mod mount;
 
@@ -21,9 +22,9 @@ const DEFCONFIG: &str = include_str!("default.toml");
 const SOCK_PATH: &str = "/tmp/init.sock";
 
 fn main() {
-    if !getpid().is_init() {
+    if !os_process::getpid().is_init() {
         eprintln!("process is not running as pid 1");
-        exit(1);
+        process::exit(1);
     }
 
     fmt()
@@ -46,7 +47,9 @@ fn main() {
         }
     };
 
+    trace!("mounting fs");
     mount::setup_mounts();
+
     let _ = fs::remove_file(SOCK_PATH);
     let listener = UnixListener::bind(SOCK_PATH).expect("sockets are broken or something");
     listener
@@ -54,14 +57,14 @@ fn main() {
         .expect("failed to set non blocking mode on socket");
 
     if let Some(hostname) = config.system.hostname.as_deref() {
-        match sethostname(hostname.as_bytes()) {
+        match system::sethostname(hostname.as_bytes()) {
             Ok(()) => trace!("hostname set to {hostname}"),
             Err(error) => error!("error when setting hostname: {error}"),
         }
     } else {
         trace!(
             "hostname set to kernel default: {}",
-            uname().nodename().to_string_lossy()
+            system::uname().nodename().to_string_lossy()
         );
     }
 
@@ -91,7 +94,11 @@ fn main() {
                     Err(e) => error!("error waiting for main process: {e}"),
                 }
 
-                while waitpid(None, WaitOptions::NOHANG).ok().flatten().is_some() {}
+                while os_process::waitpid(None, WaitOptions::NOHANG)
+                    .ok()
+                    .flatten()
+                    .is_some()
+                {}
 
                 cmd::check_socket(&listener);
 
