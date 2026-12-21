@@ -1,3 +1,4 @@
+use crate::handler;
 use rustix::system::{self, RebootCommand};
 use std::io::{ErrorKind, Read};
 use std::os::unix::net::UnixListener;
@@ -19,10 +20,12 @@ pub fn check_socket(socket: &UnixListener) {
                         match trimmed {
                             "reboot" => {
                                 info!("received reboot command");
+                                handler::handle_shutdown();
                                 let _ = system::reboot(RebootCommand::Restart);
                             }
                             "poweroff" => {
                                 info!("received poweroff command");
+                                handler::handle_shutdown();
                                 let _ = system::reboot(RebootCommand::PowerOff);
                             }
                             "" => {}
