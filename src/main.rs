@@ -71,7 +71,7 @@ fn main() {
     print_start();
 
     loop {
-        if config.init.args.len() == 0 {
+        if config.init.args.is_empty() {
             info!(
                 "running {} with no arguments",
                 config.init.executable.display()
