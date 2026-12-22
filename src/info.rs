@@ -2,7 +2,7 @@ use rustix::system;
 use tracing::*;
 
 pub fn print_start() {
-    println!("Starting uinit");
+    info!("Starting uinit");
 
     let info = system::uname();
     info!("OS:            {}", info.sysname().to_string_lossy());

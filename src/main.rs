@@ -71,11 +71,19 @@ fn main() {
     print_start();
 
     loop {
-        info!(
-            "running {} with args {}",
-            config.init.executable.display(),
-            config.init.args.join(" ")
-        );
+        if config.init.args.is_empty() {
+            info!(
+                "running {} with no arguments",
+                config.init.executable.display()
+            );
+        } else {
+            info!(
+                "running {} with args {}",
+                config.init.executable.display(),
+                config.init.args.join(" ")
+            );
+        }
+
         let child = Command::new(&config.init.executable)
             .args(&config.init.args)
             .envs(config.env.iter().map(|(k, v)| (k, v)))
